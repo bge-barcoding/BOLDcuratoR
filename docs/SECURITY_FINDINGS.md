@@ -18,7 +18,7 @@ legacy R Shiny app got a lighter review for **critical** problems only (see
 | Python app, outbound network | `zenodo.org` over HTTPS only: an update check (daily at most, can be switched off) and snapshot downloads the user starts. No telemetry. |
 | Python app, code findings | 2 medium **fixed** (P1 and P9, 2026-10-17), 3 low **fixed** (P2, P3, P5), 4 low/info recommendations (P4, P6–P8) |
 | Bandit | 40 raw findings, 0 genuine. All suppressed line by line with a reason. |
-| pip-audit | 80 locked packages, 0 known vulnerabilities |
+| pip-audit | 80 locked packages, 0 known vulnerabilities (2026-09-30). Since then: 1 fixed, 4 accepted, see [Accepted advisories](#accepted-advisories) |
 | zizmor | 54 findings across the six existing workflows, now 0 |
 | CodeQL, Scorecard | Added. Results appear in the Security tab after the first run on `main`. |
 | Windows signing | Not signed. Placeholder step added, **off by default**. Options below. |
@@ -248,6 +248,21 @@ findings on `src/`. None is a vulnerability:
 the Windows- and macOS-only ones (environment markers are stripped for the
 audit). It found **no known vulnerabilities** as of 2026-09-30. The job
 re-runs weekly.
+
+### Accepted advisories
+
+Advisories published since then that `security.yml` skips with
+`--ignore-vuln`. Each one stays listed here until its skip is removed.
+
+| Advisory | Package | Why accepted | Accepted | Remove when |
+|---|---|---|---|---|
+| PYSEC-2026-4403, -4404, -4405, -4406 | `orjson` 3.12.0 (through `shiny`) | No fixed release exists: 3.13.0, the latest, is still affected. `orjson` parses and writes the Shiny websocket's JSON, and that websocket is only reachable from the user's own browser: the app binds to `127.0.0.1`, and `LocalGuard` (P1) refuses a non-loopback `Host` or `Origin` and any client without the window's launch-token cookie. The app's own code doesn't use `orjson`. | 2026-12-15 | A fixed `orjson` is released and locked |
+
+Fixed rather than accepted: CVE-2026-126360 (`opentelemetry-api` 1.45.1, a
+ReDoS in the `traceparent` parser, also through `shiny`). It was bumped to
+1.46.1 on 2026-12-15. Dependabot's grouped version updates don't move
+indirect dependencies like these two, so a pip-audit failure on one needs a
+`uv lock --upgrade-package <name>` by hand.
 
 **zizmor** 1.30.1 raised 54 findings on the existing workflows (plus 26 low-confidence ones it hides by default):
 - actions pinned to tags rather than commit SHAs;
