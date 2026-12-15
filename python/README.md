@@ -197,6 +197,12 @@ You need the BOLD public data package (`BOLD_Public.<date>.tsv.gz`, ~3 GB
 compressed, login-gated at `bench.boldsystems.org/index.php/datapackage`).
 The extracted `.tsv` ingests 3-4x faster than the `.gz`.
 
+On a Slurm cluster, [`tools/snapshot_pipeline/`](tools/snapshot_pipeline/README.md)
+does the whole job from one command and your data package link: download,
+extract, build, verify, compress, and a new **draft** version on Zenodo with
+the BOLDcuratoR commit recorded. The steps below are the same build done by
+hand.
+
 ```sh
 # 1. header check only, in a fraction of a second -- run it first
 python tools/build_snapshot.py --tsv BOLD_Public.2026-09-11.tsv --dry-run

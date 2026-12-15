@@ -1,0 +1,55 @@
+# BOLD snapshot -> Zenodo pipeline settings.
+#
+# Copy this file to pipeline.conf (which git ignores) and edit it:
+#   cp pipeline.conf.example pipeline.conf
+# The defaults suit the Crop Diversity HPC (gruffalo); partition names and
+# paths will differ on other Slurm clusters.
+#
+# No secrets in this file. The Zenodo token lives in ZENODO_TOKEN_FILE (chmod 600).
+
+# --- Software --------------------------------------------------------------
+# BOLDcuratoR clone to build with (the folder holding python/tools/build_snapshot.py).
+# Leave empty to use the clone this pipeline is part of.
+BOLDCURATOR_DIR=""
+# Conda env with: python, requests, pigz, and BOLDcuratoR installed (see README)
+CONDA_ENV="boldsnap"
+
+# --- Storage ---------------------------------------------------------------
+# Working space. Needs ~85 GB free per run. Crop Diversity scratch (BeeGFS) is
+# purged of files older than 90 days, which is fine for working files.
+WORK_ROOT="${SCRATCH:-/mnt/shared/scratch/${USER:-$(id -un)}}/boldcurator_snapshots"
+# DuckDB spill directory (peaks ~35 GB). Leave empty to use $WORK_ROOT/<run>/duckdb_tmp.
+# Node-local $TMPDIR is faster but its size per node is not documented; only
+# point here at it if you know it holds 40+ GB.
+BUILD_TEMP_DIR=""
+# 1 = keep the downloaded archive, extracted TSV and .duckdb after a successful upload
+KEEP_INTERMEDIATES=0
+
+# --- Zenodo ----------------------------------------------------------------
+ZENODO_TOKEN_FILE="$HOME/.config/zenodo/token"
+ZENODO_SANDBOX_TOKEN_FILE="$HOME/.config/zenodo/sandbox_token"
+# Files in the new draft matching this pattern are removed before the new file
+# is uploaded (only relevant if Zenodo carries files over from the last version).
+REPLACE_GLOB="*.duckdb.gz"
+
+# --- Notifications ---------------------------------------------------------
+# Slurm sends failure and completion emails here (required)
+MAIL_USER=""
+
+# --- Build options ---------------------------------------------------------
+# The app reads the snapshot date from the file name: bold_snapshot_YYYY-MM-DD.duckdb.gz
+OUTPUT_PREFIX="bold_snapshot"
+MARKER="COI-5P"          # "" keeps all markers
+# Row count of the snapshot being replaced, for verify's change check
+# (fails if the new count is below 98% or above 140% of it). Leave empty to use
+# the count saved by the last successful run (state/last_row_count), if any.
+PREVIOUS_ROWS=""
+
+# --- Slurm resources -------------------------------------------------------
+SHORT_PARTITION="short"
+BUILD_PARTITION="medium"
+BUILD_CPUS=8
+BUILD_MEM="30G"          # Slurm allocation; keep at or under 32G to stay off himem
+DUCKDB_MEMORY="16GB"     # DuckDB's own limit, kept well under BUILD_MEM
+BUILD_TIME="12:00:00"
+COMPRESS_CPUS=8
