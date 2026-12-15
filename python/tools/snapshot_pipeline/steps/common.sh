@@ -31,6 +31,22 @@ activate_env() {
     set -u
 }
 
+# The snapshot must open in the DuckDB the app ships, which uv.lock pins. A newer
+# DuckDB writes a storage format that older ones can't read ("version number 69,
+# but we can only read versions between 64 and 68"), so the build env must match.
+# Call after activate_env.
+check_duckdb_pin() {
+    local lock="$BOLDCURATOR_DIR/python/uv.lock" app env
+    app=$(awk '/^name = "duckdb"$/ {f=1; next} f && /^version = / {gsub(/"/, "", $3); print $3; exit}' "$lock" 2>/dev/null)
+    [ -n "$app" ] || die "could not read the duckdb version pinned in $lock"
+    env=$(python -c 'import duckdb; print(duckdb.__version__)') || die "duckdb is not installed in conda env '$CONDA_ENV'"
+    if [ "$env" != "$app" ]; then
+        die "conda env '$CONDA_ENV' has duckdb $env, but the app ships duckdb $app, which couldn't open the snapshot.
+       Fix:  conda activate $CONDA_ENV && pip install duckdb==$app"
+    fi
+    log "duckdb $env matches the app's pinned version"
+}
+
 # Paths shared between steps
 ARCHIVE="$RUN_DIR/${SNAPSHOT_ID}.tar.gz"
 EXTRACT_DIR="$RUN_DIR/extracted"

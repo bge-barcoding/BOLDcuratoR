@@ -35,6 +35,9 @@ chmod +x run_bold_pipeline.sh steps/*.sh
 conda create -n boldsnap -c conda-forge python=3.12 requests pigz
 conda activate boldsnap
 pip install -e /path/to/BOLDcuratoR/python      # brings in duckdb etc.
+# ...then pin DuckDB to the version the app ships (uv.lock). A newer DuckDB
+# writes files the app can't open; the pipeline refuses to build if they differ.
+pip install "duckdb==$(awk '/^name = "duckdb"$/{f=1;next} f&&/^version = /{gsub(/"/,"",$3);print $3;exit}' /path/to/BOLDcuratoR/python/uv.lock)"
 
 # 3. Zenodo token in a private file, never in the repo or config
 #    Zenodo > Account > Applications > Personal access tokens:
@@ -99,10 +102,16 @@ snapshot's MD5, are in the run's `provenance.txt`.
 - **Step 1 says the link expired:** get a new link from BOLD and re-run.
 - **Step 5 says Zenodo won't create a new version:** a new-version draft
   probably already exists. Finish or discard it on Zenodo, then re-run.
+- **"duckdb X, but the app ships duckdb Y":** the env's DuckDB has drifted
+  from `uv.lock`, usually after a `pip install` upgraded it or after the app
+  moved to a new DuckDB. Run the `pip install duckdb==Y` it suggests and
+  re-run. Building with a newer DuckDB produces a file the app can't open.
 - **To redo one step:** delete `.done_<step>` in the run directory and re-run.
 
 ## Checks and safety
 
+- The build uses exactly the DuckDB version the app pins in `uv.lock`, so the
+  file opens in the released app. Newer DuckDB versions read it fine too.
 - `verify_snapshot.py` must pass before anything is compressed or uploaded.
   After the first successful run, the row count is kept in
   `state/last_row_count` and passed to verify as `--previous-rows`. Verify

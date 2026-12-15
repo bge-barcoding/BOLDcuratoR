@@ -12,6 +12,7 @@ TSV=$(cat "$RUN_DIR/tsv_path")
 [ -s "$TSV" ] || die "TSV not found: $TSV"
 
 activate_env
+check_duckdb_pin
 TOOLS="$BOLDCURATOR_DIR/python/tools"
 THREADS="${SLURM_CPUS_PER_TASK:-$BUILD_CPUS}"
 TEMP="${BUILD_TEMP_DIR:-$RUN_DIR/duckdb_tmp}"

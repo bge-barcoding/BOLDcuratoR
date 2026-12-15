@@ -12,7 +12,8 @@
 #   the new version is made from the latest published one.
 #
 #   --sandbox   use sandbox.zenodo.org and ZENODO_SANDBOX_TOKEN_FILE (for testing)
-#   --no-check  skip the Zenodo pre-flight check on the login node
+#   --no-check  skip the pre-flight checks (DuckDB version, Zenodo access) on
+#               the login node; the build step still checks DuckDB
 #
 # Re-running with the same link resumes: finished steps are skipped.
 
@@ -101,16 +102,17 @@ echo "Run directory: $RUN_DIR"
 # --- Pre-flight check: token works, record exists, you own it -------------
 if [ "$CHECK" -eq 1 ]; then
     echo ""
-    echo "Checking Zenodo..."
+    echo "Checking DuckDB version and Zenodo access..."
     if ! (
         # shellcheck source=steps/common.sh
         source "$PIPELINE_DIR/steps/common.sh"
         activate_env
+        check_duckdb_pin
         args=(--record-id "$ZENODO_RECORD_ID" --token-file "$TOKEN_FILE" --check)
         [ "$SANDBOX" -eq 1 ] && args+=(--sandbox)
         python "$PIPELINE_DIR/steps/zenodo_new_version.py" "${args[@]}"
     ); then
-        echo "Zenodo check failed; nothing submitted. (Use --no-check to skip.)" >&2
+        echo "Pre-flight check failed; nothing submitted." >&2
         exit 1
     fi
 fi
