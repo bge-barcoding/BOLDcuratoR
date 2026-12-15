@@ -91,13 +91,28 @@ jobs:
           wc -l audit-*.txt
 
       - name: pip-audit
+        # Accepted advisories, each with its reason in
+        # docs/SECURITY_FINDINGS.md ("Accepted advisories"). Remove an entry
+        # as soon as a fixed release is locked, so the weekly run catches
+        # anything new in the same package.
+        #   PYSEC-2026-4403..4406  orjson (via shiny): no fixed release yet,
+        #                          3.13.0 is still affected. Reached only
+        #                          through the loopback-only, LocalGuard-ed
+        #                          app's own websocket. Accepted 2026-12-15.
         run: |
           set -euo pipefail
+          ignore=(
+            --ignore-vuln PYSEC-2026-4403
+            --ignore-vuln PYSEC-2026-4404
+            --ignore-vuln PYSEC-2026-4405
+            --ignore-vuln PYSEC-2026-4406
+          )
           status=0
           for f in audit-[0-9]*.txt; do
             echo "== $f"
             uvx --from 'pip-audit==2.10.1' pip-audit --requirement "$f" \
-              --no-deps --disable-pip --progress-spinner off --desc on || status=1
+              --no-deps --disable-pip --progress-spinner off --desc on \
+              "${ignore[@]}" || status=1
           done
           exit "$status"
 
