@@ -52,7 +52,7 @@ jobs:
       # 4.3.x, not the renv.lock's 4.4: DESCRIPTION promises R >= 4.1, and an
       # older R catches base functions that only exist in newer ones (%||%
       # arrived in 4.4.0 and has broken this suite before).
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           r-version: '4.3.2'
           use-public-rspm: true
@@ -60,7 +60,7 @@ jobs:
       # Exactly what the sourced R/ files and the tests themselves load --
       # keep in step with tests/testthat when a test starts sourcing a file
       # that needs another package.
-      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           packages: |
             any::testthat
